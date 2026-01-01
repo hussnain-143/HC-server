@@ -1,0 +1,80 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// Define Enums
+enum OrganizationType {
+  clinic
+  pharmacy
+  home_health
+  nursing_home
+  transportation
+  dme
+}
+
+enum OrganizationRole {
+  sender
+  receiver
+  both
+}
+
+enum ReferralStatus {
+  pending
+  accepted
+  rejected
+  completed
+}
+
+// Define Organization Model
+model Organization {
+  id           String           @id @default(uuid())
+  name         String
+  type         OrganizationType
+  role         OrganizationRole
+  contact_info Json             // email, phone.
+  password     String      
+  created_at   DateTime         @default(now())
+  updated_at   DateTime       @updatedAt
+
+  coverage_areas    CoverageArea[]
+  sent_referrals     Referral[]     @relation("SentReferrals")
+  received_referrals Referral[]     @relation("ReceivedReferrals")
+}
+
+// Define CoverageArea Model
+model CoverageArea {
+  id              String       @id @default(uuid())
+  organization_id String
+  organization    Organization @relation(fields: [organization_id], references: [id])
+  state           String
+  county          String
+  city            String
+  zip_code        String
+
+  @@index([zip_code])
+}
+
+// Define Referral Model
+model Referral {
+  id               String         @id @default(uuid())
+  sender_org_id    String
+  sender           Organization   @relation("SentReferrals", fields: [sender_org_id], references: [id])
+  receiver_org_id  String
+  receiver         Organization   @relation("ReceivedReferrals", fields: [receiver_org_id], references: [id])
+  patient_name     String
+  insurance_number String
+  status           ReferralStatus @default(pending)
+  notes            String?
+  created_at       DateTime       @default(now())
+  updated_at       DateTime       @updatedAt
+}
